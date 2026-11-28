@@ -1,1 +1,25 @@
+
 /.metadata/
+
+# Maven build output
+**/target/
+
+# Java compiled files
+*.class
+
+# Log files
+*.log
+
+# IDE files
+.classpath
+.project
+.settings/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db
