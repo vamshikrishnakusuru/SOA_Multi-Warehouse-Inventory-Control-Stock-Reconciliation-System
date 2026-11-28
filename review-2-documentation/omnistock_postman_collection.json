@@ -1,0 +1,543 @@
+{
+	"info": {
+		"_postman_id": "omnistock-ps017-review2-collection",
+		"name": "OmniStock Retail (PS017) - Review 2 Verification Collection",
+		"description": "Complete test collection for OmniStock Retail multi-warehouse microservices system, covering all 5 rubrics for Review 2.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "gateway_url",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "auth_url",
+			"value": "http://localhost:8082",
+			"type": "string"
+		},
+		{
+			"key": "user_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "admin_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "user_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "created_product_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "created_order_id",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "1. Authentication Service",
+			"item": [
+				{
+					"name": "Register USER",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"testuser_01\",\n  \"email\": \"testuser01@omnistock.com\",\n  \"password\": \"UserSecurePassword123!\",\n  \"role\": \"USER\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/auth/register",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "auth", "register"]
+						}
+					}
+				},
+				{
+					"name": "Register ADMIN",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"testadmin_01\",\n  \"email\": \"testadmin01@omnistock.com\",\n  \"password\": \"AdminSecurePassword123!\",\n  \"role\": \"ADMIN\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/auth/register",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "auth", "register"]
+						}
+					}
+				},
+				{
+					"name": "Login USER",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"if (jsonData.token) {",
+									"    pm.collectionVariables.set('user_token', jsonData.token);",
+									"    pm.collectionVariables.set('user_id', jsonData.userId);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"testuser01@omnistock.com\",\n  \"password\": \"UserSecurePassword123!\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/auth/login",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "auth", "login"]
+						}
+					}
+				},
+				{
+					"name": "Login ADMIN",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"if (jsonData.token) {",
+									"    pm.collectionVariables.set('admin_token', jsonData.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"testadmin01@omnistock.com\",\n  \"password\": \"AdminSecurePassword123!\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/auth/login",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "auth", "login"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "2. Security & Token Verification",
+			"item": [
+				{
+					"name": "Missing Token (Expected 401)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{gateway_url}}/api/products",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "products"]
+						}
+					}
+				},
+				{
+					"name": "Tampered Token (Expected 401)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJmYWtlIiwidXNlcklkIjoxLCJyb2xlIjoiVVNFUiJ9.INVALIDSIGNATURE"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/api/products",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "products"]
+						}
+					}
+				},
+				{
+					"name": "Spoofed Role Injection by Client (Expected 403)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}"
+							},
+							{
+								"key": "X-User-Role",
+								"value": "ADMIN"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Spoofed Product\",\n  \"description\": \"Attempting privilege escalation\",\n  \"price\": 19.99,\n  \"category\": \"Security Test\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/products",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "products"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "3. Product Service CRUD & Load Balancing",
+			"item": [
+				{
+					"name": "Create Product (ADMIN Only)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"if (jsonData.id) {",
+									"    pm.collectionVariables.set('created_product_id', jsonData.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Pro Wireless Mouse\",\n  \"description\": \"High precision ergonomic gaming mouse\",\n  \"price\": 59.99,\n  \"category\": \"Electronics\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/products",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "products"]
+						}
+					}
+				},
+				{
+					"name": "Get All Products (Inspect X-Instance-Port)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/api/products",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "products"]
+						}
+					}
+				},
+				{
+					"name": "Get Product By ID",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/api/products/{{created_product_id}}",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "products", "{{created_product_id}}"]
+						}
+					}
+				},
+				{
+					"name": "Update Product (ADMIN Only)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Pro Wireless Mouse V2\",\n  \"description\": \"Upgraded high precision optical mouse\",\n  \"price\": 64.99,\n  \"category\": \"Electronics\"\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/products/{{created_product_id}}",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "products", "{{created_product_id}}"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "4. Inventory Service Management",
+			"item": [
+				{
+					"name": "Restock Inventory (ADMIN Only)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"productId\": {{created_product_id}},\n  \"warehouseId\": 1,\n  \"quantity\": 50\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/inventory",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "inventory"]
+						}
+					}
+				},
+				{
+					"name": "Get Inventory by Product ID",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/api/inventory/product/{{created_product_id}}",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "inventory", "product", "{{created_product_id}}"]
+						}
+					}
+				},
+				{
+					"name": "Check Stock Availability",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"productId\": {{created_product_id}},\n  \"warehouseId\": 1,\n  \"quantity\": 5\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/inventory/check",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "inventory", "check"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "5. Order Service Saga & Idempotency",
+			"item": [
+				{
+					"name": "Place Order (Saga Placement)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"if (jsonData.orderId) {",
+									"    pm.collectionVariables.set('created_order_id', jsonData.orderId);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "order-key-client-101"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"productId\": {{created_product_id}},\n  \"warehouseId\": 1,\n  \"quantity\": 2\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/orders",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "orders"]
+						}
+					}
+				},
+				{
+					"name": "Duplicate Order (Same Idempotency-Key, Expected 200 Cached)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "order-key-client-101"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"productId\": {{created_product_id}},\n  \"warehouseId\": 1,\n  \"quantity\": 2\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/orders",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "orders"]
+						}
+					}
+				},
+				{
+					"name": "Conflicting Order (Same Key, Different Payload, Expected 409)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "order-key-client-101"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"productId\": {{created_product_id}},\n  \"warehouseId\": 1,\n  \"quantity\": 10\n}"
+						},
+						"url": {
+							"raw": "{{gateway_url}}/api/orders",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "orders"]
+						}
+					}
+				},
+				{
+					"name": "Get User Orders (Filtered by Authenticated User)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/api/orders",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "orders"]
+						}
+					}
+				},
+				{
+					"name": "Get All Orders (ADMIN Only)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{gateway_url}}/api/orders",
+							"host": ["{{gateway_url}}"],
+							"path": ["api", "orders"]
+						}
+					}
+				}
+			]
+		}
+	]
+}

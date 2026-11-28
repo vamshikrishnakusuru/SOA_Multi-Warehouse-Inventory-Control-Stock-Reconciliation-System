@@ -1,0 +1,36 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: false
+
+jwt:
+  secret: c2VjdXJlLWVjb21tZXJjZS1hdXRoLXNlcnZpY2Utc2VjcmV0LWtleS0yMDI2LXN0cm9uZy1lbm91Z2gtMjU2Yml0
+
+internal:
+  gateway:
+    key: test-internal-gateway-key
+
+management:
+  endpoints:
+    enabled-by-default: false
+    web:
+      exposure:
+        include: "health,info"
+      base-path: /actuator
+  endpoint:
+    health:
+      enabled: true
+      show-details: never
+    info:
+      enabled: true
+
+eureka:
+  client:
+    enabled: false

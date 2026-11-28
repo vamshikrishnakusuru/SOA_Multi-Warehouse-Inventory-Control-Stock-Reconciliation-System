@@ -47,12 +47,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         String username = jwtService.extractUsername(token);
+        String role = jwtService.extractRole(token);
+        java.util.List<SimpleGrantedAuthority> authorities = java.util.Collections.emptyList();
+        if (role != null && !role.isBlank()) {
+            authorities = java.util.List.of(new SimpleGrantedAuthority("ROLE_" + role.toUpperCase()));
+        }
 
         UsernamePasswordAuthenticationToken authentication =
                 new UsernamePasswordAuthenticationToken(
                         username,
                         null,
-                        null
+                        authorities
                 );
 
         SecurityContextHolder
